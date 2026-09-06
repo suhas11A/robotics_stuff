@@ -1,0 +1,15 @@
+LICENSE
+README.md
+pyproject.toml
+src/convex_mpc/__init__.py
+src/convex_mpc/centroidal_mpc.py
+src/convex_mpc/com_trajectory.py
+src/convex_mpc/gait.py
+src/convex_mpc/go2_robot_data.py
+src/convex_mpc/leg_controller.py
+src/convex_mpc/mujoco_model.py
+src/convex_mpc/plot_helper.py
+src/convex_mpc_unitree_go2.egg-info/PKG-INFO
+src/convex_mpc_unitree_go2.egg-info/SOURCES.txt
+src/convex_mpc_unitree_go2.egg-info/dependency_links.txt
+src/convex_mpc_unitree_go2.egg-info/top_level.txt
