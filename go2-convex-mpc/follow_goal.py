@@ -105,7 +105,7 @@ def make_goal_scene():
         / "models"
         / "MJCF"
         / "go2"
-        / "scene.xml"
+        / "scene_planks.xml"
     )
 
     destination = (
@@ -382,7 +382,7 @@ def main():
     )
 
     # Start at origin
-    q_init[0] = 0.0
+    q_init[0] = -2.0
     q_init[1] = 0.0
 
     mujoco_go2.update_with_q_pin(
