@@ -24,7 +24,7 @@ class MuJoCo_GO2_Model:
 
     def update_with_q_pin(self, q_pin):
         px, py, pz, qx, qy, qz, qw, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12 = q_pin[:]
-        self.data.qpos[:] = [px, py, pz, qw, qx, qy, qz, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12]
+        self.data.qpos[:19] = [px, py, pz, qw, qx, qy, qz, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12]
         mj.mj_forward(self.model, self.data)
 
     def set_leg_joint_torque(self, leg: str, torque):
@@ -44,6 +44,16 @@ class MuJoCo_GO2_Model:
         self.set_leg_joint_torque("FR", torque[3:6])
         self.set_leg_joint_torque("RL", torque[6:9])
         self.set_leg_joint_torque("RR", torque[9:12])
+
+    def get_joint_torques(self):
+        """Read joint actuator torque sensors in FL, FR, RL, RR order.
+
+        These are motor-side proprioceptive measurements, not MuJoCo contact
+        forces, constraint forces, or the unclipped torque command.
+        """
+        return np.array([float(self.data.sensor(f"{leg}_{joint}_torque").data[0])
+                         for leg in ("FL", "FR", "RL", "RR")
+                         for joint in ("hip", "thigh", "calf")])
     
     def update_pin_with_mujoco(self, go2:PinGo2Model):
 
@@ -51,8 +61,8 @@ class MuJoCo_GO2_Model:
         # In addition, mujoco dq stores velocity in world frame, while pinocchio stores in body frame
         # Both mujoco and pinocchio stores body frame angular velocity
 
-        mujoco_q  = np.asarray(self.data.qpos, dtype=float).reshape(-1)   # (19,)
-        mujoco_dq = np.asarray(self.data.qvel, dtype=float).reshape(-1)   # (18,)
+        mujoco_q = np.asarray(self.data.qpos[:19], dtype=float)
+        mujoco_dq = np.asarray(self.data.qvel[:18], dtype=float)
         qw, qx, qy, qz = mujoco_q[3:7]
         # pin.Quaternion uses qw qx qy qz
         R = pin.Quaternion(qw, qx, qy, qz).toRotationMatrix()  # body -> world 

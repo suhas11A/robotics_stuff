@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 KP_SWING = np.diag([400, 400, 400])
 KD_SWING = np.diag([75, 75, 75])
+KP_STANCE = np.diag([600., 600., 600.])
+KD_STANCE = np.diag([35., 35., 35.])
 
 # Mapping from leg name to index in the mask
 LEG_INDEX = {
@@ -110,3 +112,32 @@ class LegController():
             vel_des=foot_vel_des,
             vel_now=foot_vel_now,
         )
+
+    def compute_probe_torque(self, leg, go2, command, contact_force):
+        """Explicit swing reference or compensated GRF torque for probe crawl.
+
+        The probing foot uses pure force control once contact is detected, so
+        displacement remains observable when terrain collapses. The remaining
+        legs combine MPC forces with bounded anchor feedback. No periodic gait
+        transition is consulted. The feedback is a local impedance correction,
+        not a replacement for the paper's whole-body controller.
+        """
+        i = LEG_INDEX[leg]
+        J = go2.compute_3x3_foot_Jacobian_world(leg)
+        h = go2.compute_bias_torques()[JOINT_SLICES[leg]]
+        position, velocity = go2.get_single_foot_state_in_world(leg)
+        if command.contacts[i]:
+            tau = h - J.T @ np.asarray(contact_force)
+            if i != command.active_leg:
+                # Hold verified world contacts against accumulated drift. Do
+                # not apply this impedance to the force-controlled probe foot.
+                correction = (KP_STANCE @ (command.feet[i]-position) -
+                              KD_STANCE @ velocity)
+                correction = np.clip(correction, -20., 20.)
+                tau = tau + J.T @ correction
+        else:
+            force = (KP_SWING @ (command.feet[i]-position) +
+                     KD_SWING @ (command.foot_velocities[i]-velocity))
+            tau = h + J.T @ force
+        return LegOutput(np.asarray(tau).reshape(3), command.feet[i], position,
+                         command.foot_velocities[i], velocity)

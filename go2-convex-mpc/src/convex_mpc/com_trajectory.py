@@ -24,6 +24,31 @@ class ComTraj:
         ref_traj = np.vstack([r[:, :N] for r in refs])
         return ref_traj      
 
+    def generate_probe_traj(self, go2, command, time_step=0.02, horizon_steps=16):
+        """Generate a standing/crawl horizon from explicit probing contacts.
+
+        No periodic gait or Raibert placement is used. Contacts are held across
+        the prediction horizon and replanned when the state machine transitions.
+        Lever arms are measured from the CoM, including the probing foot.
+        """
+        self.N = int(horizon_steps)
+        self.initial_x_vec = go2.compute_com_x_vec()
+        self.m = go2.data.Ig.mass
+        self.I_com_world = np.asarray(go2.data.Ig.inertia)
+        self.time = (np.arange(self.N)+1)*time_step
+        self.pos_traj_world = np.repeat(np.asarray(command.com)[:, None], self.N, axis=1)
+        self.vel_traj_world = np.zeros((3, self.N))
+        self.rpy_traj_world = np.zeros((3, self.N))
+        self.rpy_traj_world[2] = command.yaw
+        self.omega_traj_world = np.zeros((3, self.N))
+        self.contact_table = np.repeat(np.asarray(command.contacts)[:, None], self.N, axis=1)
+        feet = np.asarray(go2.get_foot_placement_in_world())
+        for i, leg in enumerate(("fl", "fr", "rl", "rr")):
+            lever = feet[i] - go2.pos_com_world
+            setattr(self, f"r_{leg}_foot_world", np.repeat(lever[:, None], self.N, axis=1))
+        self._continuousDynamics(go2)
+        self._discreteDynamics(time_step)
+
     def generate_traj(self,
                         go2: PinGo2Model,
                         gait: Gait,

@@ -360,6 +360,14 @@ class PinGo2Model:
 
         return g, C, M
 
+    def compute_bias_torques(self):
+        """Coriolis, centrifugal and gravity torques h(q, dq).
+
+        computeAllTerms in update_model refreshes data.nle. Using that vector
+        avoids depending on a separately refreshed Coriolis matrix.
+        """
+        return np.asarray(self.data.nle).reshape(self.model.nv).copy()
+
     def run_simulation(self, u_vec):
 
         N_input = u_vec.shape[1] # Sequence of input given

@@ -4,6 +4,7 @@ import scipy.sparse as sp
 from .com_trajectory import ComTraj
 from .go2_robot_data import PinGo2Model
 import time
+from copy import deepcopy
 
 # --------------------------------------------------------------------------------
 # Model Predictive Control Setting
@@ -18,14 +19,15 @@ NU = 12     # Input size (4 x 3D force)
 
 # Solver Option
 OPTS = {
+    'error_on_fail': False,
     'warm_start_primal': True,
     'warm_start_dual': True,
 
     "osqp": {
         "eps_abs": 1e-4,
         "eps_rel": 1e-4,
-        "max_iter": 1000,
-        "polish": False,
+        "max_iter": 4000,
+        "polish": True,
         "verbose": False,
         'adaptive_rho': True,
         "check_termination": 10,
@@ -38,12 +40,24 @@ OPTS = {
 SOLVER_NAME: str = "osqp"
 
 class CentroidalMPC:
-    def __init__(self, go2:PinGo2Model, traj: ComTraj):
-        self.Q = COST_MATRIX_Q 
-        self.R = COST_MATRIX_R 
+    def __init__(self, go2:PinGo2Model, traj: ComTraj, state_weights=None, torque_limits=None):
+        self._robot = go2
+        self.torque_limits = None if torque_limits is None else np.asarray(torque_limits, dtype=float).reshape(12)
+        if self.torque_limits is not None and (np.any(self.torque_limits <= 0) or not np.all(np.isfinite(self.torque_limits))):
+            raise ValueError("Torque limits must be finite and positive")
+        self.Q = COST_MATRIX_Q.copy() if state_weights is None else np.diag(np.asarray(state_weights, dtype=float).reshape(NX))
+        if not np.all(np.isfinite(self.Q)) or np.any(np.diag(self.Q) < 0):
+            raise ValueError("State weights must be finite and nonnegative")
+        self.R = COST_MATRIX_R.copy()
         self.nvars = traj.N * NX + traj.N * NU    # Total number of decision variables                          
         self.solve_time: float = 0 
         self.N = traj.N
+        self.solver_options = deepcopy(OPTS)
+        self.retry_solver = None
+        self.retry_count = 0
+        self.last_solve_retried = False
+        self.last_solver_stats = {}
+        self._warm_start_key_prev = None
 
         # Below we compute the constant elements of the MPC controller
         # This heavily reduces the time needed for update between each iteration
@@ -66,11 +80,15 @@ class CentroidalMPC:
         # 4. Initialize Solver
         self._build_sparse_matrix(traj, verbose=True)
 
-    def solve_QP(self, go2:PinGo2Model, traj: ComTraj, verbose: bool = False):
+    def solve_QP(self, go2:PinGo2Model, traj: ComTraj, verbose: bool = False, probing=None):
         """
         # This method is called in every MPC iteration
         """
         t0 = time.perf_counter()
+        if traj.N != self.N:
+            raise ValueError("MPC horizon size cannot change after construction")
+        self._probing = probing
+        self._robot = go2
 
         # 1) Update the QP (time-varying elements including reference trajectory, contact table, dynamics)
         [g, A, lba, uba] = self._update_sparse_matrix(traj)        # update the QP
@@ -78,8 +96,24 @@ class CentroidalMPC:
         t1 = time.perf_counter()
 
         # 2) Solve the QP
+        H = ca.DM(self.H_const)
+        if probing is not None and probing.force_target is not None:
+            leg = int(probing.active_leg)
+            target = np.asarray(probing.force_target, dtype=float).reshape(3)
+            if (not np.all(np.isfinite(target)) or target[2] < 0 or
+                    np.any(np.abs(target[:2]) > MU * target[2])):
+                raise ValueError("Probing GRF target must lie inside the friction pyramid")
+            weight = float(probing.force_weight)
+            if not np.isfinite(weight) or weight <= 0:
+                raise ValueError("Probing force weight must be finite and positive")
+            for k in range(self.N):
+                for axis in range(3):
+                    idx = self.N*NX + k*NU + 3*leg + axis
+                    H[idx, idx] += 2 * weight
+                    g[idx] -= 2 * weight * target[axis]
+
         qp_args = {
-        'h': self.H_const,
+        'h': H,
         'g': g,
         'a': A,
         'lba': lba, 
@@ -88,14 +122,54 @@ class CentroidalMPC:
         'ubx': ubx
         }
         
+        # Reset multipliers when takeoff/touchdown changes the feasible set.
+        force_key = None if probing is None or probing.force_target is None else tuple(np.asarray(probing.force_target).reshape(3))
+        warm_start_key = (np.asarray(traj.contact_table, dtype=bool).tobytes(),
+                          probing is not None and probing.support_A is not None,
+                          None if probing is None else probing.active_leg, force_key)
+        phase_changed = warm_start_key != self._warm_start_key_prev
         # 3) Warm start if this is not the first time solving
         if hasattr(self, 'x_prev') and self.x_prev is not None:
-            qp_args['x0'] = self.x_prev            # Primal guess
-            qp_args['lam_x0'] = self.lam_x_prev    # Dual guess (simple bounds)
-            qp_args['lam_a0'] = self.lam_a_prev    # Dual guess (linear constraints)
+            guess = self.x_prev.full().reshape(-1).copy()
+            guess = np.clip(guess, lbx.full().reshape(-1), ubx.full().reshape(-1))
+            qp_args['x0'] = ca.DM(guess)
+            qp_args['lam_x0'] = ca.DM.zeros(self.nvars) if phase_changed else self.lam_x_prev
+            qp_args['lam_a0'] = ca.DM.zeros(A.size1()) if phase_changed else self.lam_a_prev
 
         # 4) Solve the QP
-        sol = self.solver(**qp_args)
+        try:
+            sol = self.solver(**qp_args)
+        except RuntimeError as error:
+            status = self.solver.stats().get('return_status', 'solver error')
+            raise RuntimeError(f"MPC solve failed: {status}") from error
+        stats = self.solver.stats()
+        self.last_solve_retried = False
+        status = str(stats.get('return_status', '')).lower()
+        valid = stats.get('success', False) and self._solution_satisfies_constraints(sol, qp_args)
+        if not valid and ("maximum iterations" in status or "max_iter" in status or stats.get('success', False)):
+            # Retry the same constrained QP, with fresh starts and more time.
+            if self.retry_solver is None:
+                retry_options = deepcopy(self.solver_options)
+                retry_options['osqp']['max_iter'] = 20000
+                retry_options['osqp']['eps_abs'] = 1e-6
+                retry_options['osqp']['eps_rel'] = 1e-6
+                retry_options['osqp']['scaled_termination'] = False
+                self.retry_solver = ca.conic('S_retry', SOLVER_NAME,
+                                             {'h': self.H_sp, 'a': self.A_sp}, retry_options)
+            retry_args = dict(qp_args)
+            retry_args['x0'] = ca.DM(np.clip(np.zeros(self.nvars), lbx.full().reshape(-1), ubx.full().reshape(-1)))
+            retry_args['lam_x0'] = ca.DM.zeros(self.nvars)
+            retry_args['lam_a0'] = ca.DM.zeros(A.size1())
+            sol = self.retry_solver(**retry_args)
+            stats = self.retry_solver.stats()
+            self.last_solve_retried = True
+            self.retry_count += 1
+            valid = stats.get('success', False) and self._solution_satisfies_constraints(sol, retry_args)
+        self.last_solver_stats = dict(stats)
+        if not valid:
+            self.x_prev = None
+            self._warm_start_key_prev = None
+            raise RuntimeError(f"MPC solve failed: {stats.get('return_status')} (retry={self.last_solve_retried})")
         t2 = time.perf_counter()
 
         # 5) Document time spent
@@ -108,16 +182,34 @@ class CentroidalMPC:
         self.x_prev = sol["x"]              # Warm start primal
         self.lam_x_prev = sol["lam_x"]      # Warm start dual (bounds)
         self.lam_a_prev = sol["lam_a"]      # Warm start dual (constraints)
+        self._warm_start_key_prev = warm_start_key
 
         # 7) Print Summary
-        stats = self.solver.stats()
         if verbose:
-            stats = self.solver.stats()
             print(f"[QP SOLVER] update matrix takes {t_compute*1e3:.3f} ms")
             print(f"[QP SOLVER] solver takes {t_solve*1e3:.3f} ms")
             print(f"[QP SOLVER] total time = {(t_compute + t_solve)*1e3:.3f} ms  ({1.0/(t_compute + t_solve):.1f} Hz)")
             print(f"[QP SOLVER] status: {stats.get('return_status')}")
         return sol
+
+    def _solution_satisfies_constraints(self, sol, args):
+        """Check solver output using tolerances for each constraint's units."""
+        x = sol['x'].full().reshape(-1)
+        if not np.all(np.isfinite(x)):
+            return False
+        lower = args['lbx'].full().reshape(-1)
+        upper = args['ubx'].full().reshape(-1)
+        if np.max(np.maximum(lower-x, x-upper), initial=0.) > 0.05:
+            return False
+        ax = np.asarray(args['a'] @ sol['x']).reshape(-1)
+        lower = args['lba'].full().reshape(-1)
+        upper = args['uba'].full().reshape(-1)
+        violation = np.maximum(np.maximum(lower-ax, ax-upper), 0.)
+        d, f, p = NX*self.N, (NX+16)*self.N, (NX+19)*self.N
+        return (np.max(violation[:d], initial=0.) <= 1e-3 and
+                np.max(violation[d:f], initial=0.) <= 0.05 and
+                np.max(violation[f:p], initial=0.) <= 2e-4 and
+                np.max(violation[p:], initial=0.) <= 0.01)
 
     def _compute_bounds(self, traj: ComTraj):
         """
@@ -168,6 +260,12 @@ class CentroidalMPC:
 
         # keep the tighter lower bound if any
         lbx_np[stance_idx, 0] = np.maximum(lbx_np[stance_idx, 0], fz_min)
+        # A lightly loaded probing foot may need less than the regular 10 N
+        # stance minimum. It remains a contact, with nonnegative normal force.
+        probing = getattr(self, '_probing', None)
+        if probing is not None and probing.force_target is not None:
+            leg = int(probing.active_leg)
+            lbx_np[force_idx[3*leg+2, :], 0] = 0.0
 
         # 6) Convert to CasADi
         lbx = ca.DM(lbx_np)
@@ -210,7 +308,7 @@ class CentroidalMPC:
 
         # 3) Create Solver
         qp = {'h': self.H_sp, 'a': self.A_sp}
-        self.solver = ca.conic('S', SOLVER_NAME, qp, OPTS)
+        self.solver = ca.conic('S', SOLVER_NAME, qp, self.solver_options)
 
         # 4) Print Summary
         nH_rows, nH_cols = self.H_const.size()
@@ -279,8 +377,21 @@ class CentroidalMPC:
         u_ineq = ca.DM(u_ineq_np)
 
         # Final Stack
-        lb = ca.vertcat(beq, l_ineq)
-        ub = ca.vertcat(beq, u_ineq)
+        probing = getattr(self, '_probing', None)
+        polygon_ub = np.full(3*self.N, np.inf)
+        if probing is not None and probing.support_A is not None:
+            polygon_ub = np.tile(np.asarray(probing.support_b).reshape(3), self.N)
+        torque_lb, torque_ub = np.full((self.N, 12), -np.inf), np.full((self.N, 12), np.inf)
+        if self.torque_limits is not None:
+            h = self._robot.compute_bias_torques()[6:18]
+            for k in range(self.N):
+                for leg in range(4):
+                    if traj.contact_table[leg, k]:
+                        sl = slice(3*leg, 3*leg+3)
+                        torque_lb[k, sl] = h[sl]-self.torque_limits[sl]
+                        torque_ub[k, sl] = h[sl]+self.torque_limits[sl]
+        lb = ca.vertcat(beq, l_ineq, ca.DM(np.full(3*self.N, -np.inf)), ca.DM(torque_lb.reshape(-1)))
+        ub = ca.vertcat(beq, u_ineq, ca.DM(polygon_ub), ca.DM(torque_ub.reshape(-1)))
 
         return g, A_dm, lb, ub
      
@@ -298,7 +409,34 @@ class CentroidalMPC:
         A_eq = ca.horzcat(self.I_block + term_Ad, big_minus_Bd)
         
         # 4) Stack with Static Friction
-        A_total = ca.vertcat(A_eq, self.A_ineq_static)
+        # Reserve all triangle XY coefficients even when inactive, so changing
+        # the moving leg never changes the CasADi/OSQP sparsity pattern.
+        probing = getattr(self, '_probing', None)
+        normals = np.zeros((3, 2))
+        if probing is not None and probing.support_A is not None:
+            normals = np.asarray(probing.support_A, dtype=float).reshape(3, 2)
+        rows, cols, vals = [], [], []
+        for k in range(self.N):
+            for edge in range(3):
+                for axis in range(2):
+                    rows.append(3*k+edge)
+                    cols.append(NX*k+axis)
+                    vals.append(float(normals[edge, axis]))
+        polygon = ca.DM.triplet(rows, cols, ca.DM(vals), 3*self.N, self.nvars)
+        rows, cols, vals = [], [], []
+        jacobians = [np.zeros((3, 3)) for _ in range(4)]
+        if self.torque_limits is not None:
+            jacobians = [self._robot.compute_3x3_foot_Jacobian_world(leg).T
+                         for leg in ("FL", "FR", "RL", "RR")]
+        for k in range(self.N):
+            for leg in range(4):
+                for joint in range(3):
+                    for axis in range(3):
+                        rows.append(NU*k+3*leg+joint)
+                        cols.append(NX*self.N+NU*k+3*leg+axis)
+                        vals.append(float(jacobians[leg][joint, axis]))
+        torque_matrix = ca.DM.triplet(rows, cols, ca.DM(vals), NU*self.N, self.nvars)
+        A_total = ca.vertcat(A_eq, self.A_ineq_static, polygon, torque_matrix)
         
         return A_total
     

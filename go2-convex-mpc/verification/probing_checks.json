@@ -1,0 +1,97 @@
+{
+  "regression_tests": 16,
+  "all_regression_tests_passed": true,
+  "runtime": {
+    "python": "3.12.14",
+    "mujoco": "3.15.0",
+    "pinocchio": "4.1.0",
+    "casadi": "3.7.2",
+    "numpy": "2.3.5"
+  },
+  "simulation_checks": {
+    "full_cycle": {
+      "simulation_seconds": 90.0,
+      "completed_cycles": 1,
+      "first_cycle_completed_at_s": 86.62000000004954,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.037125630502224505,
+      "final_state": "DESCEND",
+      "notes": ""
+    },
+    "plank_recovery": {
+      "simulation_seconds": 90.0,
+      "completed_cycles": 0,
+      "first_cycle_completed_at_s": null,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.026363440717018766,
+      "final_state": "DESCEND",
+      "notes": "Full course traversal not tested"
+    },
+    "rotation": {
+      "simulation_seconds": 24.0,
+      "completed_cycles": 1,
+      "first_cycle_completed_at_s": 21.190000000002915,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.03013519494068806,
+      "final_state": "DESCEND",
+      "notes": ""
+    },
+    "fast_full_cycle": {
+      "simulation_seconds": 40.005,
+      "completed_cycles": 1,
+      "first_cycle_completed_at_s": 31.035000000014946,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.03270597004788267,
+      "final_state": "DESCEND",
+      "notes": "Faster example profile; all six probe points retained. Entire plank course not tested."
+    },
+    "fast_plank_recovery": {
+      "simulation_seconds": 45.005,
+      "completed_cycles": 0,
+      "first_cycle_completed_at_s": null,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.03846736516329302,
+      "final_state": "MOVE",
+      "notes": "Faster example profile; all six probe points retained. Entire plank course not tested."
+    },
+    "solver_recovery_long_run": {
+      "simulation_seconds": 240,
+      "completed_cycles": 20,
+      "blocked": false,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.043626585927588835,
+      "goal": [
+        -1,
+        0.4
+      ],
+      "probe_around": false,
+      "notes": "Iteration-limit recovery additionally covered by a forced low-budget QP regression."
+    },
+    "stance_drift_flat": {
+      "simulation_seconds": 360.0,
+      "completed_cycles": 29,
+      "final_state": "MOVE",
+      "frozen": false,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.05025886812954583,
+      "notes": "Fixed-force simulation check; entire plank course not traversed."
+    },
+    "stance_drift_platform": {
+      "simulation_seconds": 300.0,
+      "completed_cycles": 24,
+      "final_state": "MOVE",
+      "frozen": false,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.05003885450224821,
+      "notes": "Fixed-force simulation check; entire plank course not traversed."
+    },
+    "stance_hold_probe_around": {
+      "simulation_seconds": 37.995,
+      "completed_cycles": 1,
+      "final_state": "IDLE",
+      "frozen": false,
+      "minimum_measured_distance_inside_inset_triangle_m": 0.050988254150044154,
+      "notes": "Fixed-force simulation check; entire plank course not traversed."
+    }
+  },
+  "speedup_vs_initial_full_cycle": 2.7910423715162826,
+  "fault_pause_checks": {
+    "geometry_error_freezes_time_and_pose": true,
+    "viewer_loop_remains_active": true,
+    "headless_error_stops_and_logs": true,
+    "viewer_test": "Mocked viewer with real MuJoCo physics; native renderer faults are outside Python exception handling.",
+    "blocked_freezes": true
+  }
+}

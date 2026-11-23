@@ -1,6 +1,15 @@
+"""A configurable goal-following instance of the reusable probing controller.
+
+Run from the repository root: python follow_goal.py
+Drag the red goal. For a repeatable headless run:
+  python follow_goal.py --headless --goal -1.7 0 --duration 60 --log outputs/probe.csv
+"""
+import argparse
+from contextlib import nullcontext
+import csv
 import math
-import time
 from pathlib import Path
+import time
 
 import mujoco as mj
 import mujoco.viewer
@@ -11,873 +20,222 @@ from convex_mpc.mujoco_model import MuJoCo_GO2_Model
 from convex_mpc.com_trajectory import ComTraj
 from convex_mpc.centroidal_mpc import CentroidalMPC
 from convex_mpc.leg_controller import LegController
-from convex_mpc.gait import Gait
+from convex_mpc.probing import ProbeConfig, ProbeWalk, LEGS, estimate_contact_forces
 
+# User settings: force is upward ground reaction; the foot presses downward.
+PROBE_FORCE_N = 35.0
+PROBE_FORCE_WORLD = (0.0, 0.0, PROBE_FORCE_N)
+PROBE_FORCE_TOLERANCE_N = 5.0
+PROBE_HOLD_SECONDS = 0.10
+PROBE_AROUND = False
+STEP_CLEARANCE_M = 0.04
+AROUND_CLEARANCE_M = 0.02
+DESCENT_SPEED_MPS = 0.05
+SWING_DURATION_S = 0.30
+MAX_SWING_SPEED_MPS = 0.45
+SUPPORT_MARGIN_M = 0.015
+STANCE_SLIP_LIMIT_M = 0.03
+STANCE_SLIP_HOLD_S = 0.10
+STEP_LENGTH_M = 0.06
+YAW_STEP_RAD = math.radians(5.0)
+GOAL_TOLERANCE_M = 0.15
+HEADING_TOLERANCE_RAD = math.radians(5.0)
+BODY_HEIGHT_M = 0.27
+START_XY = (-2.0, 0.0)
+SCENE = "scene_planks.xml"
 
-# ============================================================
-# NAVIGATION SETTINGS
-# ============================================================
+SIM_DT = 0.001
+CONTROL_DT = 0.005
+MPC_DT = 0.02
+HORIZON_STEPS = 16
+MPC_STATE_WEIGHTS = [300, 300, 200, 100, 100, 60, 30, 30, 15, 10, 10, 10]
+TAU_LIMITS = 0.9 * np.tile([23.7, 23.7, 45.43], 4)
 
-GOAL_TOLERANCE = 0.25
-
-# Turn -> walk when within 5 degrees
-TURN_TO_WALK = math.radians(5)
-
-# If walking and heading drifts beyond 12 degrees,
-# stop and turn again
-WALK_TO_TURN = math.radians(12)
-
-# Working forward controller from ex02
-FORWARD_SPEED = 0.60
-
-# Rotation controller.
-# ex04 demonstrates up to 4 rad/s; we use much less.
-MAX_YAW_RATE = 1.5
-MIN_YAW_RATE = 0.45
-YAW_KP = 2.5
-
-BODY_HEIGHT = 0.27
-
-
-# ============================================================
-# MPC / SIM SETTINGS
-# ============================================================
-
-GAIT_HZ = 3.0
-GAIT_DUTY = 0.6
-GAIT_T = 1.0 / GAIT_HZ
-
-SIM_HZ = 1000
-SIM_DT = 1.0 / SIM_HZ
-
-CTRL_HZ = 200
-CTRL_DT = 1.0 / CTRL_HZ
-
-CTRL_DECIM = SIM_HZ // CTRL_HZ
-
-MPC_DT = GAIT_T / 16.0
-MPC_HZ = 1.0 / MPC_DT
-STEPS_PER_MPC = max(
-    1,
-    int(CTRL_HZ // MPC_HZ),
-)
-
-RENDER_HZ = 60.0
-RENDER_DT = 1.0 / RENDER_HZ
-
-
-# ============================================================
-# GO2 TORQUE LIMITS
-# ============================================================
-
-HIP_LIM = 23.7
-THIGH_LIM = 23.7
-CALF_LIM = 45.43
-
-SAFETY = 0.9
-
-TAU_LIM = SAFETY * np.array([
-    HIP_LIM, THIGH_LIM, CALF_LIM,   # FL
-    HIP_LIM, THIGH_LIM, CALF_LIM,   # FR
-    HIP_LIM, THIGH_LIM, CALF_LIM,   # RL
-    HIP_LIM, THIGH_LIM, CALF_LIM,   # RR
-])
-
-
-LEG_SLICE = {
-    "FL": slice(0, 3),
-    "FR": slice(3, 6),
-    "RL": slice(6, 9),
-    "RR": slice(9, 12),
-}
-
-
-# ============================================================
-# CREATE A SCENE WITH A DRAGGABLE RED GOAL
-# ============================================================
 
 def make_goal_scene():
-
-    repo = Path(__file__).resolve().parent
-
-    source = (
-        repo
-        / "models"
-        / "MJCF"
-        / "go2"
-        / "scene_planks.xml"
-    )
-
-    destination = (
-        repo
-        / "models"
-        / "MJCF"
-        / "go2"
-        / "scene_goal.xml"
-    )
-
+    folder = Path(__file__).resolve().parent / "models/MJCF/go2"
+    source = folder / SCENE
+    destination = folder / "scene_goal.xml"
     text = source.read_text()
-
-    # Add goal only if original scene doesn't already contain it.
     if 'name="goal"' not in text:
-
-        goal_xml = """
-    <body name="goal" mocap="true" pos="0 0 0.10">
-        <geom
-            name="goal_geom"
-            type="sphere"
-            size="0.10"
-            rgba="1 0 0 1"
-            contype="0"
-            conaffinity="0"
-        />
-    </body>
-"""
-
+        goal = '''<body name="goal" mocap="true" pos="0 0 0.1">
+          <geom name="goal_geom" type="sphere" size="0.1" rgba="1 0 0 1"
+                contype="0" conaffinity="0"/>
+        </body>'''
         if "</worldbody>" not in text:
-            raise RuntimeError(
-                "Could not find </worldbody> in scene.xml"
-            )
-
-        text = text.replace(
-            "</worldbody>",
-            goal_xml + "\n</worldbody>",
-            1,
-        )
-
+            raise RuntimeError("Scene has no worldbody")
+        text = text.replace("</worldbody>", goal + "\n</worldbody>", 1)
     destination.write_text(text)
-
     return destination
 
 
-# ============================================================
-# ANGLE HELPERS
-# ============================================================
+def step_toward_goal(go2, goal_xy):
+    delta = np.asarray(goal_xy)-go2.pos_com_world[:2]
+    distance = np.linalg.norm(delta)
+    if distance <= GOAL_TOLERANCE_M:
+        return np.zeros(2), 0.0
+    yaw = float(go2.compute_com_x_vec().reshape(-1)[5])
+    error = math.atan2(math.sin(math.atan2(delta[1], delta[0])-yaw),
+                       math.cos(math.atan2(delta[1], delta[0])-yaw))
+    if abs(error) > HEADING_TOLERANCE_RAD:
+        return np.zeros(2), float(np.clip(error, -YAW_STEP_RAD, YAW_STEP_RAD))
+    length = min(STEP_LENGTH_M, max(0.0, distance-GOAL_TOLERANCE_M))
+    return length*np.array([math.cos(yaw), math.sin(yaw)]), 0.0
 
-def wrap_angle(a):
-    """
-    Return angle in [-pi, pi].
-    """
-
-    return math.atan2(
-        math.sin(a),
-        math.cos(a),
-    )
-
-
-def quaternion_to_yaw(q):
-    """
-    MuJoCo quaternion:
-        [w, x, y, z]
-    """
-
-    w, x, y, z = q
-
-    return math.atan2(
-        2.0 * (w * z + x * y),
-        1.0 - 2.0 * (y * y + z * z),
-    )
-
-
-# ============================================================
-# NAVIGATION STATE MACHINE
-# ============================================================
-
-def navigation_command(
-    mode,
-    robot_x,
-    robot_y,
-    robot_yaw,
-    goal_x,
-    goal_y,
-):
-
-    dx = goal_x - robot_x
-    dy = goal_y - robot_y
-
-    distance = math.hypot(
-        dx,
-        dy,
-    )
-
-    # --------------------------------------------------------
-    # Reached target
-    # --------------------------------------------------------
-
-    if distance < GOAL_TOLERANCE:
-
-        return (
-            "STOP",
-            0.0,     # vx
-            0.0,     # yaw rate
-            distance,
-            0.0,
-        )
-
-    desired_yaw = math.atan2(
-        dy,
-        dx,
-    )
-
-    heading_error = wrap_angle(
-        desired_yaw - robot_yaw
-    )
-
-
-    # ========================================================
-    # STATE TRANSITIONS
-    # ========================================================
-
-    if mode == "WALK":
-
-        # Walking means WALK STRAIGHT ONLY.
-        #
-        # If we're no longer sufficiently aligned:
-        # STOP walking and return to turning.
-
-        if abs(heading_error) > WALK_TO_TURN:
-
-            mode = "TURN"
-
-    else:
-
-        # STOP or TURN
-
-        if abs(heading_error) <= TURN_TO_WALK:
-
-            mode = "WALK"
-
-        else:
-
-            mode = "TURN"
-
-
-    # ========================================================
-    # TURN IN PLACE
-    # ========================================================
-
-    if mode == "TURN":
-
-        # atan2/wrap means sign automatically selects
-        # shortest left/right direction.
-
-        yaw_mag = YAW_KP * abs(
-            heading_error
-        )
-
-        yaw_mag = np.clip(
-            yaw_mag,
-            MIN_YAW_RATE,
-            MAX_YAW_RATE,
-        )
-
-        yaw_rate = (
-            math.copysign(
-                yaw_mag,
-                heading_error,
-            )
-        )
-
-        return (
-            mode,
-            0.0,       # NO FORWARD MOVEMENT
-            yaw_rate,
-            distance,
-            heading_error,
-        )
-
-
-    # ========================================================
-    # WALK STRAIGHT
-    # ========================================================
-
-    if mode == "WALK":
-
-        # Absolutely no yaw command here.
-        #
-        # This is exactly what you asked:
-        # face ball first, THEN walk straight.
-
-        return (
-            mode,
-            FORWARD_SPEED,
-            0.0,
-            distance,
-            heading_error,
-        )
-
-
-    # STOP
-    return (
-        "STOP",
-        0.0,
-        0.0,
-        distance,
-        heading_error,
-    )
-
-
-# ============================================================
-# MAIN
-# ============================================================
 
 def main():
-
-    # ========================================================
-    # CREATE GOAL SCENE
-    # ========================================================
-
-    goal_scene = make_goal_scene()
-
-    print()
-    print("Using scene:")
-    print(goal_scene)
-    print()
-
-
-    # ========================================================
-    # CONTROLLER OBJECTS
-    # ========================================================
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--headless", action="store_true")
+    parser.add_argument("--goal", type=float, nargs=2, metavar=("X", "Y"))
+    parser.add_argument("--duration", type=float, default=0.0, help="simulation seconds; 0 is unlimited")
+    parser.add_argument("--log", type=Path, help="optional CSV telemetry")
+    args = parser.parse_args()
+    if args.headless and args.duration <= 0:
+        parser.error("headless runs need a positive --duration")
 
     go2 = PinGo2Model()
-
-    mujoco_go2 = MuJoCo_GO2_Model()
-
-    # The class normally loads scene.xml.
-    # Replace it with our scene_goal.xml.
-
-    mujoco_go2.model = mj.MjModel.from_xml_path(
-        str(goal_scene)
-    )
-
-    mujoco_go2.data = mj.MjData(
-        mujoco_go2.model
-    )
-
-    mujoco_go2.base_bid = mj.mj_name2id(
-        mujoco_go2.model,
-        mj.mjtObj.mjOBJ_BODY,
-        "base_link",
-    )
-
-
-    leg_controller = LegController()
-
+    sim = MuJoCo_GO2_Model()
+    sim.model = mj.MjModel.from_xml_path(str(make_goal_scene()))
+    sim.data = mj.MjData(sim.model)
+    sim.base_bid = sim.model.body("base_link").id
+    sim.model.opt.timestep = SIM_DT
+    q = go2.current_config.get_q()
+    q[:2] = START_XY
+    sim.update_with_q_pin(q)
+    goal_id = sim.model.body("goal").mocapid[0]
+    sim.data.mocap_pos[goal_id] = [*(args.goal or START_XY), 0.1]
+    sim.data.mocap_quat[goal_id] = [1, 0, 0, 0]
+    mj.mj_forward(sim.model, sim.data)
+    sim.update_pin_with_mujoco(go2)
+    config = ProbeConfig(force_world=PROBE_FORCE_WORLD,
+                         force_tolerance=PROBE_FORCE_TOLERANCE_N,
+                         hold_time=PROBE_HOLD_SECONDS, probe_around=PROBE_AROUND,
+                         support_margin=SUPPORT_MARGIN_M, body_height=BODY_HEIGHT_M,
+                         stance_slip_distance=STANCE_SLIP_LIMIT_M,
+                         stance_slip_hold=STANCE_SLIP_HOLD_S,
+                         clearance=STEP_CLEARANCE_M, around_clearance=AROUND_CLEARANCE_M,
+                         descent_speed=DESCENT_SPEED_MPS, swing_duration=SWING_DURATION_S,
+                         max_swing_speed=MAX_SWING_SPEED_MPS)
+    walker = ProbeWalk(config)
+    controller = LegController()
     traj = ComTraj(go2)
-
-    gait = Gait(
-        GAIT_HZ,
-        GAIT_DUTY,
-    )
-
-
-    # ========================================================
-    # INITIAL ROBOT POSE
-    # ========================================================
-
-    q_init = (
-        go2
-        .current_config
-        .get_q()
-    )
-
-    # Start at origin
-    q_init[0] = -2.0
-    q_init[1] = 0.0
-
-    mujoco_go2.update_with_q_pin(
-        q_init
-    )
-
-    mujoco_go2.model.opt.timestep = (
-        SIM_DT
-    )
-
-
-    # ========================================================
-    # FIND GOAL MOCAP BODY
-    # ========================================================
-
-    goal_body_id = mj.mj_name2id(
-        mujoco_go2.model,
-        mj.mjtObj.mjOBJ_BODY,
-        "goal",
-    )
-
-    if goal_body_id < 0:
-
-        raise RuntimeError(
-            "Goal body not found."
-        )
-
-
-    goal_mocap_id = (
-        mujoco_go2
-        .model
-        .body_mocapid[
-            goal_body_id
-        ]
-    )
-
-    if goal_mocap_id < 0:
-
-        raise RuntimeError(
-            "Goal body is not a mocap body."
-        )
-
-
-    # ========================================================
-    # INITIALIZE BALL AT ROBOT
-    # ========================================================
-
-    mujoco_go2.data.mocap_pos[
-        goal_mocap_id
-    ] = np.array([
-        q_init[0],
-        q_init[1],
-        0.10,
-    ])
-
-    mujoco_go2.data.mocap_quat[
-        goal_mocap_id
-    ] = np.array([
-        1.0,
-        0.0,
-        0.0,
-        0.0,
-    ])
-
-    mj.mj_forward(
-        mujoco_go2.model,
-        mujoco_go2.data,
-    )
-
-
-    # ========================================================
-    # INITIAL MPC TRAJECTORY
-    # ========================================================
-
-    mujoco_go2.update_pin_with_mujoco(
-        go2
-    )
-
-    traj.generate_traj(
-        go2,
-        gait,
-        0.0,
-
-        0.0,          # vx
-        0.0,          # vy
-        BODY_HEIGHT,
-        0.0,          # yaw rate
-
-        time_step=MPC_DT,
-    )
-
-    mpc = CentroidalMPC(
-        go2,
-        traj,
-    )
-
-    # Safe initial force plan
-    U_opt = np.zeros(
-        (
-            12,
-            traj.N,
-        ),
-        dtype=float,
-    )
-
-
-    # ========================================================
-    # STATE
-    # ========================================================
-
-    mode = "STOP"
-
-    previous_mode = None
-
-    ctrl_i = 0
-
-    tau_hold = np.zeros(
-        12,
-        dtype=float,
-    )
-
-    sim_step = 0
-
-    last_print_t = -10.0
-
-    next_render_t = 0.0
-
-
-    print(
-        "================================="
-    )
-
-    print(
-        "     GO2 DRAGGABLE GOAL"
-    )
-
-    print(
-        "================================="
-    )
-
-    print()
-
-    print(
-        "Drag the red ball somewhere."
-    )
-
-    print()
-
-    print(
-        "TURN -> WALK STRAIGHT -> STOP"
-    )
-
-    print()
-
-
-    # ========================================================
-    # LIVE VIEWER
-    # ========================================================
-
-    with mujoco.viewer.launch_passive(
-        mujoco_go2.model,
-        mujoco_go2.data,
-    ) as viewer:
-
-        # Camera follows Go2
-
-        viewer.cam.type = (
-            mj.mjtCamera.mjCAMERA_TRACKING
-        )
-
-        viewer.cam.trackbodyid = (
-            mujoco_go2.base_bid
-        )
-
-        viewer.cam.distance = 3.0
-        viewer.cam.elevation = -25
-        viewer.cam.azimuth = 120
-
-
-        wall_start = time.perf_counter()
-
-        sim_start = float(
-            mujoco_go2.data.time
-        )
-
-
-        # ====================================================
-        # MAIN LOOP
-        # ====================================================
-
-        while viewer.is_running():
-
-            time_now = float(
-                mujoco_go2.data.time
-            )
-
-
-            # =================================================
-            # RENDER + RECEIVE BALL MOUSE MOVEMENT
-            # =================================================
-
-            if time_now >= next_render_t:
-
+    command = walker.update(go2, 0.0, np.zeros((4, 3)))
+    traj.generate_probe_traj(go2, command, MPC_DT, HORIZON_STEPS)
+    mpc = CentroidalMPC(go2, traj, state_weights=MPC_STATE_WEIGHTS)
+    forces_plan = np.zeros(12)
+    tau = np.zeros(12)
+    last_phase = None
+    last_goal = sim.data.mocap_pos[goal_id, :2].copy()
+    next_render = 0.0
+    last_retry_print = -10.0
+    frozen_error = None
+    wall_start = time.perf_counter()
+    sim_step = ctrl_step = 0
+    print(f"Probe target {config.force_world} N; leg order {' -> '.join(LEGS)}")
+    if args.log:
+        args.log.parent.mkdir(parents=True, exist_ok=True)
+    log_context = args.log.open("w", newline="") if args.log else nullcontext(None)
+    viewer_context = nullcontext(None) if args.headless else mujoco.viewer.launch_passive(sim.model, sim.data)
+    with log_context as logfile, viewer_context as viewer:
+        writer = csv.writer(logfile) if logfile else None
+        if writer:
+            writer.writerow(["time", "state", "leg", "iteration", "com_x", "com_y", "com_z",
+                             "margin", "probe_fx", "probe_fy", "probe_fz", "foot_displacement",
+                             "max_torque_ratio", "goal_distance", "reason"])
+        if viewer:
+            viewer.cam.type = mj.mjtCamera.mjCAMERA_TRACKING
+            viewer.cam.trackbodyid = sim.base_bid
+            viewer.cam.distance, viewer.cam.elevation, viewer.cam.azimuth = 3.0, -25, 120
+        while (viewer is None or viewer.is_running()) and (frozen_error is not None or args.duration <= 0 or sim.data.time < args.duration):
+            if frozen_error is not None:
+                if viewer is None:
+                    break
+                # Simulation time is frozen, so render using wall time. Keep
+                # camera/GUI interaction alive without running any controller
+                # update or mj_step call. Close the window to exit.
                 viewer.sync()
-
-                next_render_t += (
-                    RENDER_DT
-                )
-
-
-            # Force red ball to remain on ground
-            mujoco_go2.data.mocap_pos[
-                goal_mocap_id,
-                2
-            ] = 0.10
-
-
-            # =================================================
-            # CONTROL @ 200 Hz
-            # =================================================
-
-            if (
-                sim_step
-                % CTRL_DECIM
-            ) == 0:
-
-                # ---------------------------------------------
-                # Update Pinocchio using actual MuJoCo state
-                # ---------------------------------------------
-
-                mujoco_go2.update_pin_with_mujoco(
-                    go2
-                )
-
-
-                # ---------------------------------------------
-                # Robot pose
-                # ---------------------------------------------
-
-                robot_x = float(
-                    mujoco_go2.data.qpos[0]
-                )
-
-                robot_y = float(
-                    mujoco_go2.data.qpos[1]
-                )
-
-                robot_yaw = quaternion_to_yaw(
-                    mujoco_go2.data.qpos[
-                        3:7
-                    ]
-                )
-
-
-                # ---------------------------------------------
-                # Goal
-                # ---------------------------------------------
-
-                goal_x = float(
-                    mujoco_go2.data.mocap_pos[
-                        goal_mocap_id,
-                        0
-                    ]
-                )
-
-                goal_y = float(
-                    mujoco_go2.data.mocap_pos[
-                        goal_mocap_id,
-                        1
-                    ]
-                )
-
-
-                # ---------------------------------------------
-                # TURN / WALK / STOP
-                # ---------------------------------------------
-
-                (
-                    mode,
-                    x_vel_cmd,
-                    yaw_rate_cmd,
-                    distance,
-                    heading_error,
-                ) = navigation_command(
-                    mode,
-                    robot_x,
-                    robot_y,
-                    robot_yaw,
-                    goal_x,
-                    goal_y,
-                )
-
-
-                # Print immediately on state transition
-
-                if mode != previous_mode:
-
-                    print()
-
-                    print(
-                        f"{previous_mode}"
-                        f" -> {mode}"
-                    )
-
-                    previous_mode = mode
-
-
-                # ---------------------------------------------
-                # MPC update
-                # ---------------------------------------------
-
-                if (
-                    ctrl_i
-                    % STEPS_PER_MPC
-                ) == 0:
-
-                    traj.generate_traj(
-                        go2,
-                        gait,
-                        time_now,
-
-                        x_vel_cmd,
-                        0.0,             # no sideways
-                        BODY_HEIGHT,
-                        yaw_rate_cmd,
-
-                        time_step=MPC_DT,
-                    )
-
-
-                    sol = mpc.solve_QP(
-                        go2,
-                        traj,
-                        False,
-                    )
-
-
-                    N = traj.N
-
-                    w_opt = (
-                        sol["x"]
-                        .full()
-                        .flatten()
-                    )
-
-
-                    U_opt = (
-                        w_opt[
-                            12 * N :
-                        ]
-                        .reshape(
-                            (
-                                12,
-                                N,
-                            ),
-                            order="F",
-                        )
-                    )
-
-
-                # ---------------------------------------------
-                # First MPC contact forces
-                # ---------------------------------------------
-
-                force_world = (
-                    U_opt[:, 0]
-                )
-
-
-                # ---------------------------------------------
-                # Leg controller
-                # ---------------------------------------------
-
-                tau_raw = np.zeros(
-                    12
-                )
-
-
-                for leg in [
-                    "FL",
-                    "FR",
-                    "RL",
-                    "RR",
-                ]:
-
-                    sl = LEG_SLICE[
-                        leg
-                    ]
-
-
-                    output = (
-                        leg_controller
-                        .compute_leg_torque(
-                            leg,
-                            go2,
-                            gait,
-                            force_world[
-                                sl
-                            ],
-                            time_now,
-                        )
-                    )
-
-
-                    tau_raw[
-                        sl
-                    ] = output.tau
-
-
-                # ---------------------------------------------
-                # Torque limits
-                # ---------------------------------------------
-
-                tau_hold = np.clip(
-                    tau_raw,
-                    -TAU_LIM,
-                    TAU_LIM,
-                )
-
-
-                ctrl_i += 1
-
-
-                # ---------------------------------------------
-                # Debug
-                # ---------------------------------------------
-
-                if (
-                    time_now
-                    - last_print_t
-                    >= 0.5
-                ):
-
-                    print(
-                        f"{mode:5s}  "
-                        f"dist={distance:5.2f} m  "
-                        f"err="
-                        f"{math.degrees(heading_error):+6.1f}°  "
-                        f"vx={x_vel_cmd:+.2f}  "
-                        f"yaw={yaw_rate_cmd:+.2f}"
-                    )
-
-                    last_print_t = (
-                        time_now
-                    )
-
-
-            # =================================================
-            # MUJOCO PHYSICS @ 1000 Hz
-            # =================================================
-
-            mj.mj_step1(
-                mujoco_go2.model,
-                mujoco_go2.data,
-            )
-
-
-            mujoco_go2.set_joint_torque(
-                tau_hold
-            )
-
-
-            mj.mj_step2(
-                mujoco_go2.model,
-                mujoco_go2.data,
-            )
-
-
-            sim_step += 1
-
-
-            # =================================================
-            # REAL-TIME PACING
-            # =================================================
-
-            target_wall = (
-                wall_start
-                + (
-                    float(
-                        mujoco_go2.data.time
-                    )
-                    - sim_start
-                )
-            )
-
-            sleep_time = (
-                target_wall
-                - time.perf_counter()
-            )
-
-            if sleep_time > 0:
-
-                time.sleep(
-                    sleep_time
-                )
+                time.sleep(1 / 60)
+                continue
+            try:
+                t = float(sim.data.time)
+                if viewer and t >= next_render:
+                    viewer.sync()
+                    next_render += 1/60
+                sim.data.mocap_pos[goal_id, 2] = 0.1
+                if sim_step % round(CONTROL_DT/SIM_DT) == 0:
+                    sim.update_pin_with_mujoco(go2)
+                    measured = estimate_contact_forces(go2, sim.get_joint_torques())
+                    goal = sim.data.mocap_pos[goal_id, :2].copy()
+                    if np.linalg.norm(goal-last_goal) > 0.1 and walker.state == "BLOCKED":
+                        walker.reset_blocked()
+                    if walker.state != "BLOCKED":
+                        last_goal = goal.copy()
+                    delta, dyaw = step_toward_goal(go2, goal)
+                    # Let the four-contact stance settle before starting a cycle.
+                    if t < 1.0:
+                        delta, dyaw = np.zeros(2), 0.0
+                    command = walker.update(go2, t, measured, delta, dyaw)
+                    if walker.state in ("BLOCKED", "FAULT_AIR"):
+                        raise RuntimeError(f"{walker.state}: {walker.reason}")
+                    phase = (walker.state, walker.active, walker.point_index if hasattr(walker, "point_index") else 0)
+                    changed = phase != last_phase
+                    if changed:
+                        print(f"t={t:6.2f}  {walker.state:12s} {LEGS[walker.active]}  "
+                              f"cycle={walker.iterations}  "
+                              f"goal_dist={np.linalg.norm(goal-go2.pos_com_world[:2]):.3f}m  {walker.reason}")
+                    if changed or ctrl_step % round(MPC_DT/CONTROL_DT) == 0:
+                        traj.generate_probe_traj(go2, command, MPC_DT, HORIZON_STEPS)
+                        # The MPC retries numerical iteration limits internally.
+                        # An unresolved solve freezes this exact frame through
+                        # the outer exception handler, before any physics step.
+                        solution = mpc.solve_QP(go2, traj, probing=command)
+                        if mpc.last_solve_retried and (changed or t-last_retry_print >= 1.0):
+                            print(f"t={t:6.2f} MPC retry converged; continuing {walker.state}")
+                            last_retry_print = t
+                        forces_plan = solution["x"].full().reshape(-1)[12*traj.N:12*traj.N+12]
+                    raw = np.concatenate([controller.compute_probe_torque(
+                        leg, go2, command, forces_plan[3*i:3*i+3]).tau for i, leg in enumerate(LEGS)])
+                    tau = np.clip(raw, -TAU_LIMITS, TAU_LIMITS)
+                    if writer:
+                        i = walker.active
+                        margin = np.min(command.support_b-command.support_A@go2.pos_com_world[:2]) if command.support_A is not None else float("nan")
+                        displacement = np.linalg.norm(go2.get_single_foot_state_in_world(LEGS[i])[0]-walker.contact_position) if walker.state == "PROBE" else 0.
+                        writer.writerow([t, walker.state, LEGS[i], walker.iterations,
+                                         *go2.pos_com_world, margin, *measured[i], displacement,
+                                         np.max(np.abs(raw)/TAU_LIMITS), np.linalg.norm(goal-go2.pos_com_world[:2]), walker.reason])
+                    last_phase = phase
+                    ctrl_step += 1
+                mj.mj_step1(sim.model, sim.data)
+                sim.set_joint_torque(tau)
+                mj.mj_step2(sim.model, sim.data)
+                sim_step += 1
+                if viewer:
+                    delay = wall_start + sim.data.time-time.perf_counter()
+                    if delay > 0:
+                        time.sleep(delay)
+            except Exception as error:
+                failing_state = walker.state
+                frozen_error = f"{type(error).__name__}: {error}"
+                walker.state = "FROZEN"
+                walker.reason = frozen_error
+                print(f"\nSIMULATION FROZEN at t={float(sim.data.time):.3f}s "
+                      f"phase={failing_state} leg={LEGS[walker.active]} "
+                      f"cycle={walker.iterations}")
+                print(frozen_error)
+                if logfile:
+                    writer.writerow([float(sim.data.time), "FROZEN", LEGS[walker.active],
+                                     walker.iterations, *go2.pos_com_world,
+                                     float("nan"), float("nan"), float("nan"), float("nan"),
+                                     float("nan"), float("nan"),
+                                     np.linalg.norm(sim.data.mocap_pos[goal_id, :2]-go2.pos_com_world[:2]),
+                                     frozen_error])
+                    logfile.flush()
+                if viewer is None:
+                    print("Headless run stopped at the failure state.")
+                    break
+                print("Physics paused. Inspect the robot with the camera; close the viewer to exit.")
+    print(f"Completed {walker.iterations} four-leg cycles; final state: {walker.state}")
+    print(f"MPC bounded retries: {mpc.retry_count}")
 
 
 if __name__ == "__main__":
