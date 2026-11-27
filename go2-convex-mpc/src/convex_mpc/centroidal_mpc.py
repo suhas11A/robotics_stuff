@@ -146,7 +146,8 @@ class CentroidalMPC:
         self.last_solve_retried = False
         status = str(stats.get('return_status', '')).lower()
         valid = stats.get('success', False) and self._solution_satisfies_constraints(sol, qp_args)
-        if not valid and ("maximum iterations" in status or "max_iter" in status or stats.get('success', False)):
+        if not valid and (status == "solved inaccurate" or "maximum iterations" in status
+                          or "max_iter" in status or stats.get('success', False)):
             # Retry the same constrained QP, with fresh starts and more time.
             if self.retry_solver is None:
                 retry_options = deepcopy(self.solver_options)
@@ -164,12 +165,18 @@ class CentroidalMPC:
             stats = self.retry_solver.stats()
             self.last_solve_retried = True
             self.retry_count += 1
-            valid = stats.get('success', False) and self._solution_satisfies_constraints(sol, retry_args)
+            status = str(stats.get('return_status', '')).strip().lower()
+            # OSQP can return a usable approximate solution on the tighter retry.
+            # Check it against the same controller bounds before issuing torques.
+            solved = stats.get('success', False) or status == "solved inaccurate"
+            valid = solved and self._solution_satisfies_constraints(sol, retry_args)
         self.last_solver_stats = dict(stats)
         if not valid:
             self.x_prev = None
             self._warm_start_key_prev = None
-            raise RuntimeError(f"MPC solve failed: {stats.get('return_status')} (retry={self.last_solve_retried})")
+            detail = "; candidate failed the controller constraint checks" if status == "solved inaccurate" else ""
+            raise RuntimeError(f"MPC solve failed: {stats.get('return_status')} "
+                               f"(retry={self.last_solve_retried}){detail}")
         t2 = time.perf_counter()
 
         # 5) Document time spent

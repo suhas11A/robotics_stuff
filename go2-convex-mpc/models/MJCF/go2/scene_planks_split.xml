@@ -1,0 +1,906 @@
+
+<mujoco model="go2 plank scene">
+
+    <include file="go2.xml"/>
+
+    <worldbody>
+
+        <light
+            pos="3 0 5"
+            dir="0 0 -1"
+            directional="true"
+        />
+
+        <!-- START PLATFORM, top at z = 0 -->
+        <geom
+            name="start_platform"
+            type="box"
+            pos="-2 0 -0.10"
+            size="2 1 0.10"
+            rgba="0.35 0.35 0.35 1"
+            friction="1 0.005 0.0001"
+            contype="1"
+            conaffinity="1"
+        />
+
+        
+        <!-- support rod -->
+        <geom
+            name="rod_0"
+            type="box"
+            pos="0.185 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_0"
+            pos="0.185 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_0"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_0"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_1"
+            type="box"
+            pos="0.5449999999999999 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_1"
+            pos="0.5449999999999999 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_1"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_1"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_2"
+            type="box"
+            pos="0.905 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_2"
+            pos="0.905 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_2"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_2"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_3"
+            type="box"
+            pos="1.2650000000000001 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_3"
+            pos="1.2650000000000001 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_3"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_3"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_4"
+            type="box"
+            pos="1.625 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_4"
+            pos="1.625 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_4"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_4"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_5"
+            type="box"
+            pos="1.9849999999999999 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_5"
+            pos="1.9849999999999999 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_5"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_5"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_6"
+            type="box"
+            pos="2.345 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_6"
+            pos="2.345 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_6"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_6"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_7"
+            type="box"
+            pos="2.705 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_7"
+            pos="2.705 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_7"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_7"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_8"
+            type="box"
+            pos="3.065 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_8"
+            pos="3.065 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_8"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_8"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_9"
+            type="box"
+            pos="3.425 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_9"
+            pos="3.425 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_9"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_9"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_10"
+            type="box"
+            pos="3.7849999999999997 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_10"
+            pos="3.7849999999999997 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_10"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_10"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_11"
+            type="box"
+            pos="4.145 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_11"
+            pos="4.145 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_11"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_11"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_12"
+            type="box"
+            pos="4.505 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_12"
+            pos="4.505 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_12"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_12"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_13"
+            type="box"
+            pos="4.864999999999999 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_13"
+            pos="4.864999999999999 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_13"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_13"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_14"
+            type="box"
+            pos="5.225 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_14"
+            pos="5.225 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_14"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_14"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_15"
+            type="box"
+            pos="5.584999999999999 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_15"
+            pos="5.584999999999999 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_15"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_15"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_16"
+            type="box"
+            pos="5.944999999999999 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_16"
+            pos="5.944999999999999 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_16"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_16"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_17"
+            type="box"
+            pos="6.305 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_17"
+            pos="6.305 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_17"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_17"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_18"
+            type="box"
+            pos="6.664999999999999 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_18"
+            pos="6.664999999999999 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_18"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_18"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+        <!-- support rod -->
+        <geom
+            name="rod_19"
+            type="box"
+            pos="7.0249999999999995 0 -0.075"
+            size="0.025 1.0 0.025"
+            rgba="0.2 0.2 0.2 1"
+            contype="0"
+            conaffinity="0"
+        />
+
+        <!-- tipping plank -->
+        <body
+            name="plank_19"
+            pos="7.0249999999999995 0 -0.05"
+        >
+
+            <joint
+                name="plank_hinge_19"
+                type="hinge"
+                axis="0 1 0"
+                limited="true"
+                range="-1.2 0"
+                damping="0.01"
+                frictionloss="0"
+                armature="0"
+            />
+
+            <geom
+                name="plank_geom_19"
+                type="box"
+                pos="0 0 0.025"
+                size="0.175 1.0 0.025"
+                mass="1.0"
+                rgba="0.55 0.30 0.12 1"
+                friction="1 0.005 0.0001"
+
+                contype="2"
+                conaffinity="1"
+            />
+
+        </body>
+    
+
+        <!-- END PLATFORM -->
+        <geom
+            name="end_platform"
+            type="box"
+            pos="9.2 0 -0.10"
+            size="2 1 0.10"
+            rgba="0.35 0.35 0.35 1"
+            friction="1 0.005 0.0001"
+            contype="1"
+            conaffinity="1"
+        />
+
+    <body name="goal" mocap="true" pos="0 0 0.1">
+          <geom name="goal_geom" type="sphere" size="0.1" rgba="1 0 0 1"
+                contype="0" conaffinity="0"/>
+        </body>
+</worldbody>
+
+</mujoco>

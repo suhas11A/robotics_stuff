@@ -10,6 +10,10 @@ from dataclasses import dataclass
 import numpy as np
 
 LEGS = ("FL", "FR", "RL", "RR")
+PROBE_OFFSETS = (
+    (1, 0), (2, 0), (-1, 0), (-2, 0),
+    (0, 1), (0, 2), (0, -1), (0, -2),
+)
 
 
 def support_triangle(feet_xy, margin=0.015):
@@ -164,11 +168,14 @@ class ProbeWalk:
     def _candidate(self):
         self.candidate = self.targets[self.active].copy()
         self.candidate[:2] += self.offsets[self.attempt]
-        r = self.config.around_radius
-        offsets = [(0, 0), (r, 0), (-r, 0), (0, r), (0, -r), (0, 0)]
-        if not self.config.probe_around:
-            offsets = [(0, 0)]
-        self.points = [self.candidate + np.r_[offset, 0.] for offset in offsets]
+        self.points = [self.candidate]
+        if self.config.probe_around:
+            for offset in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                world_xy = self.step_rotation @ (
+                    self.config.around_radius * np.asarray(offset)
+                )
+                self.points.append(self.candidate + np.r_[world_xy, 0.])
+            self.points.append(self.candidate)
         self.point_index = 0
         self.point = self.points[0]
 
@@ -226,12 +233,6 @@ class ProbeWalk:
             n = int(np.floor(c.search_radius / spacing))
             self.offsets = [np.array([0., 0.])]
             # Deterministic, bounded nearby alternatives; no terrain oracle.
-            for ring in range(1, n+1):
-                for dx, dy in ((0, 1), (0, -1), (-1, 0), (1, 0),
-                               (-1, 1), (-1, -1), (1, 1), (1, -1)):
-                    p = spacing * ring * np.array([dx, dy], dtype=float)
-                    if np.linalg.norm(p) <= c.search_radius + 1e-9:
-                        self.offsets.append(p)
             self.initialized = True
 
         delta = np.asarray(translation_world, dtype=float).reshape(2)
@@ -257,6 +258,12 @@ class ProbeWalk:
             self.targets = self.anchors.copy()
             self.targets[:, :2] = center + self.nominal_offsets @ R.T + delta
             self.yaw_goal = yaw_now + yaw_step
+            self.step_rotation = R
+            self.offsets = [np.zeros(2)]
+            for offset in PROBE_OFFSETS:
+                local_xy = c.search_spacing * np.asarray(offset)
+                if np.linalg.norm(local_xy) <= c.search_radius + 1e-9:
+                    self.offsets.append(R @ local_xy)
             self.active = 0
             self._begin_leg(t)
 
@@ -319,6 +326,12 @@ class ProbeWalk:
                         self._reject(go2, t, "No contact within descent/reach limit")
         elif self.state == "PROBE":
             moved = np.linalg.norm(pos - self.contact_position) > c.collapse_distance
+            delta = pos - self.contact_position
+            print(
+                f"{leg} attempt={self.attempt} point={self.point_index} "
+                f"contact_z={self.contact_position[2]:.3f} z={pos[2]:.3f} "
+                f"moved={np.linalg.norm(delta):.3f} limit={c.collapse_distance:.3f}"
+            )
             if moved:
                 self._reject(go2, t, "Terrain moved more than the collapse threshold")
             else:
@@ -337,7 +350,7 @@ class ProbeWalk:
                         self._transition("SETTLE", t)
                 elif elapsed > c.force_timeout:
                     # Unachievable force is not evidence of a weak foothold.
-                    self._reject(go2, t, "Probe force/stability did not settle within tolerance", stop=True)
+                    self._reject(go2, t, "Probe force/stability did not settle within tolerance")
         elif self.state == "RETRACT" and elapsed >= self.move_duration:
             if self.returning:
                 self.point = self.safe.copy()

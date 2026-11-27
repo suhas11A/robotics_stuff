@@ -23,11 +23,11 @@ from convex_mpc.leg_controller import LegController
 from convex_mpc.probing import ProbeConfig, ProbeWalk, LEGS, estimate_contact_forces
 
 # User settings: force is upward ground reaction; the foot presses downward.
-PROBE_FORCE_N = 35.0
+PROBE_FORCE_N = 15.0
 PROBE_FORCE_WORLD = (0.0, 0.0, PROBE_FORCE_N)
 PROBE_FORCE_TOLERANCE_N = 5.0
 PROBE_HOLD_SECONDS = 0.10
-PROBE_AROUND = False
+PROBE_AROUND = True
 STEP_CLEARANCE_M = 0.04
 AROUND_CLEARANCE_M = 0.02
 DESCENT_SPEED_MPS = 0.05
@@ -36,13 +36,13 @@ MAX_SWING_SPEED_MPS = 0.45
 SUPPORT_MARGIN_M = 0.015
 STANCE_SLIP_LIMIT_M = 0.03
 STANCE_SLIP_HOLD_S = 0.10
-STEP_LENGTH_M = 0.06
+STEP_LENGTH_M = 0.08    
 YAW_STEP_RAD = math.radians(5.0)
 GOAL_TOLERANCE_M = 0.15
 HEADING_TOLERANCE_RAD = math.radians(5.0)
 BODY_HEIGHT_M = 0.27
-START_XY = (-2.0, 0.0)
-SCENE = "scene_planks.xml"
+START_XY = (-0.3, 0.0)
+SCENE = "scene_planks_split_tighter.xml"
 
 SIM_DT = 0.001
 CONTROL_DT = 0.005
@@ -115,6 +115,7 @@ def main():
                          stance_slip_hold=STANCE_SLIP_HOLD_S,
                          clearance=STEP_CLEARANCE_M, around_clearance=AROUND_CLEARANCE_M,
                          descent_speed=DESCENT_SPEED_MPS, swing_duration=SWING_DURATION_S,
+                         collapse_distance=0.003, around_radius=0.017,
                          max_swing_speed=MAX_SWING_SPEED_MPS)
     walker = ProbeWalk(config)
     controller = LegController()
@@ -210,7 +211,7 @@ def main():
                 mj.mj_step2(sim.model, sim.data)
                 sim_step += 1
                 if viewer:
-                    delay = wall_start + sim.data.time-time.perf_counter()
+                    delay = wall_start + sim.data.time / 6.0 - time.perf_counter()
                     if delay > 0:
                         time.sleep(delay)
             except Exception as error:

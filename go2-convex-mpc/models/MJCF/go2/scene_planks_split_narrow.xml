@@ -1,0 +1,209 @@
+<mujoco model="go2 narrow split plank scene">
+    <!-- 60 cm overall width with a 3 cm center gap. Each tile has its own hinge and start-side support. -->
+    <include file="go2.xml" />
+    <worldbody>
+        <light pos="3 0 5" dir="0 0 -1" directional="true" />
+        <geom name="start_platform" type="box" pos="-2 0 -0.10" size="2 1 0.10" rgba="0.35 0.35 0.35 1" friction="1 0.005 0.0001" contype="1" conaffinity="1" />
+        <geom name="rod_0_left" type="box" pos="0.050000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_0_right" type="box" pos="0.050000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_0_left" pos="0.075000 0.1575 -0.050000">
+            <joint name="plank_hinge_0_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_0_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_0_right" pos="0.075000 -0.1575 -0.050000">
+            <joint name="plank_hinge_0_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_0_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_1_left" type="box" pos="0.175000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_1_right" type="box" pos="0.175000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_1_left" pos="0.200000 0.1575 -0.050000">
+            <joint name="plank_hinge_1_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_1_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_1_right" pos="0.200000 -0.1575 -0.050000">
+            <joint name="plank_hinge_1_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_1_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_2_left" type="box" pos="0.300000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_2_right" type="box" pos="0.300000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_2_left" pos="0.325000 0.1575 -0.050000">
+            <joint name="plank_hinge_2_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_2_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_2_right" pos="0.325000 -0.1575 -0.050000">
+            <joint name="plank_hinge_2_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_2_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_3_left" type="box" pos="0.425000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_3_right" type="box" pos="0.425000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_3_left" pos="0.450000 0.1575 -0.050000">
+            <joint name="plank_hinge_3_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_3_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_3_right" pos="0.450000 -0.1575 -0.050000">
+            <joint name="plank_hinge_3_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_3_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_4_left" type="box" pos="0.550000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_4_right" type="box" pos="0.550000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_4_left" pos="0.575000 0.1575 -0.050000">
+            <joint name="plank_hinge_4_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_4_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_4_right" pos="0.575000 -0.1575 -0.050000">
+            <joint name="plank_hinge_4_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_4_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_5_left" type="box" pos="0.675000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_5_right" type="box" pos="0.675000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_5_left" pos="0.700000 0.1575 -0.050000">
+            <joint name="plank_hinge_5_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_5_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_5_right" pos="0.700000 -0.1575 -0.050000">
+            <joint name="plank_hinge_5_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_5_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_6_left" type="box" pos="0.800000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_6_right" type="box" pos="0.800000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_6_left" pos="0.825000 0.1575 -0.050000">
+            <joint name="plank_hinge_6_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_6_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_6_right" pos="0.825000 -0.1575 -0.050000">
+            <joint name="plank_hinge_6_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_6_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_7_left" type="box" pos="0.925000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_7_right" type="box" pos="0.925000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_7_left" pos="0.950000 0.1575 -0.050000">
+            <joint name="plank_hinge_7_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_7_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_7_right" pos="0.950000 -0.1575 -0.050000">
+            <joint name="plank_hinge_7_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_7_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_8_left" type="box" pos="1.050000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_8_right" type="box" pos="1.050000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_8_left" pos="1.075000 0.1575 -0.050000">
+            <joint name="plank_hinge_8_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_8_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_8_right" pos="1.075000 -0.1575 -0.050000">
+            <joint name="plank_hinge_8_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_8_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_9_left" type="box" pos="1.175000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_9_right" type="box" pos="1.175000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_9_left" pos="1.200000 0.1575 -0.050000">
+            <joint name="plank_hinge_9_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_9_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_9_right" pos="1.200000 -0.1575 -0.050000">
+            <joint name="plank_hinge_9_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_9_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_10_left" type="box" pos="1.300000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_10_right" type="box" pos="1.300000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_10_left" pos="1.325000 0.1575 -0.050000">
+            <joint name="plank_hinge_10_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_10_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_10_right" pos="1.325000 -0.1575 -0.050000">
+            <joint name="plank_hinge_10_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_10_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_11_left" type="box" pos="1.425000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_11_right" type="box" pos="1.425000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_11_left" pos="1.450000 0.1575 -0.050000">
+            <joint name="plank_hinge_11_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_11_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_11_right" pos="1.450000 -0.1575 -0.050000">
+            <joint name="plank_hinge_11_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_11_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_12_left" type="box" pos="1.550000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_12_right" type="box" pos="1.550000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_12_left" pos="1.575000 0.1575 -0.050000">
+            <joint name="plank_hinge_12_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_12_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_12_right" pos="1.575000 -0.1575 -0.050000">
+            <joint name="plank_hinge_12_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_12_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_13_left" type="box" pos="1.675000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_13_right" type="box" pos="1.675000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_13_left" pos="1.700000 0.1575 -0.050000">
+            <joint name="plank_hinge_13_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_13_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_13_right" pos="1.700000 -0.1575 -0.050000">
+            <joint name="plank_hinge_13_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_13_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_14_left" type="box" pos="1.800000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_14_right" type="box" pos="1.800000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_14_left" pos="1.825000 0.1575 -0.050000">
+            <joint name="plank_hinge_14_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_14_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_14_right" pos="1.825000 -0.1575 -0.050000">
+            <joint name="plank_hinge_14_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_14_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_15_left" type="box" pos="1.925000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_15_right" type="box" pos="1.925000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_15_left" pos="1.950000 0.1575 -0.050000">
+            <joint name="plank_hinge_15_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_15_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_15_right" pos="1.950000 -0.1575 -0.050000">
+            <joint name="plank_hinge_15_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_15_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_16_left" type="box" pos="2.050000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_16_right" type="box" pos="2.050000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_16_left" pos="2.075000 0.1575 -0.050000">
+            <joint name="plank_hinge_16_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_16_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_16_right" pos="2.075000 -0.1575 -0.050000">
+            <joint name="plank_hinge_16_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_16_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_17_left" type="box" pos="2.175000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_17_right" type="box" pos="2.175000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_17_left" pos="2.200000 0.1575 -0.050000">
+            <joint name="plank_hinge_17_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_17_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_17_right" pos="2.200000 -0.1575 -0.050000">
+            <joint name="plank_hinge_17_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_17_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_18_left" type="box" pos="2.300000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_18_right" type="box" pos="2.300000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_18_left" pos="2.325000 0.1575 -0.050000">
+            <joint name="plank_hinge_18_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_18_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_18_right" pos="2.325000 -0.1575 -0.050000">
+            <joint name="plank_hinge_18_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_18_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="rod_19_left" type="box" pos="2.425000 0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <geom name="rod_19_right" type="box" pos="2.425000 -0.1575 -0.075000" size="0.025000 0.1425 0.025000" rgba="0.2 0.2 0.2 1" contype="1" conaffinity="1" friction="1 0.005 0.0001" />
+        <body name="plank_19_left" pos="2.450000 0.1575 -0.050000">
+            <joint name="plank_hinge_19_left" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_19_left" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.14 0.49 0.67 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <body name="plank_19_right" pos="2.450000 -0.1575 -0.050000">
+            <joint name="plank_hinge_19_right" type="hinge" axis="0 1 0" limited="true" range="0 1.2" damping="0.04" frictionloss="0" armature="0" stiffness="0.5" springref="0" />
+            <geom name="plank_geom_19_right" type="box" pos="0 0 0.025" size="0.050000 0.1425 0.025000" mass="0.500" rgba="0.69 0.32 0.12 1" friction="1 0.005 0.0001" contype="2" conaffinity="1" />
+        </body>
+        <geom name="end_platform" type="box" pos="4.525000 0 -0.10" size="2 1 0.10" rgba="0.35 0.35 0.35 1" friction="1 0.005 0.0001" contype="1" conaffinity="1" />
+    </worldbody>
+</mujoco>
