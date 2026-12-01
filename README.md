@@ -86,6 +86,7 @@ The main files are:
 ```text
 robotics_stuff/
 ├── README.md
+├── demo.mp4
 ├── 2510.21369v1.pdf
 └── go2-convex-mpc/
     ├── follow_goal.py                  # Simulation and goal interface
